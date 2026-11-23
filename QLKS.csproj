@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <Compile Remove="Tests\**\*.cs" />
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
     <PackageReference Include="MySql.Data" Version="8.4.0" />
   </ItemGroup>
 

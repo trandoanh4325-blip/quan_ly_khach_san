@@ -13,6 +13,9 @@ namespace QLKS.BUS { public class PhieuNhapBUS {
   if(p.ChiTiet==null||p.ChiTiet.Count==0) {loi="Phiếu nhập phải có ít nhất một sản phẩm.";return false;}
   if(p.ChiTiet.Any(c=>string.IsNullOrWhiteSpace(c.MaSP)||c.SoLuongNhap<=0||c.DonGiaNhap<0)) {loi="Chi tiết phiếu nhập không hợp lệ.";return false;}
   if(p.ChiTiet.Select(c=>c.MaSP).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=p.ChiTiet.Count) {loi="Một sản phẩm không được lặp trong cùng phiếu.";return false;}
+  if(p.ChiTiet.Any(c=>c.DonGiaNhap>999999999999999m ||
+          c.ThanhTien>999999999999999m || c.SoLuongNhap>1000000))
+   {loi="Chi tiết phiếu vượt giới hạn dữ liệu.";return false;}
   try { checked {p.TongTienNhap=p.ChiTiet.Sum(c=>c.ThanhTien);} if (p.TongTienNhap>999999999999999m) {loi="Tổng tiền vượt giới hạn CSDL.";return false;} dao.Them(p);return true; }
   catch(Exception ex) {loi=MyConnection.ThongBaoLoi(ex);return false;}
  }

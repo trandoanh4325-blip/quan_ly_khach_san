@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Data;
 using System.Drawing;
@@ -29,6 +29,10 @@ namespace QLKS.GUI
         public frmSanPham()
         {
             InitializeComponent();
+            TV4Style.Form(this);
+            TV4Style.List(lvSanPham);
+            foreach (var b in new[] { btnThem, btnSua, btnXoa, btnLuu, btnHuy, btnTaiLai, btnTimNangCao })
+                TV4Style.Button(b);
             Load += frmSanPham_Load;
             btnThem.Click += (s, e) => BatDauThem();
             btnSua.Click += (s, e) => BatDauSua();
