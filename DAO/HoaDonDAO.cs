@@ -52,7 +52,7 @@ namespace QLKS.DAO
             return new KhuyenMaiDAO().GetAll();
         }
 
-        // Khóa phiếu trước khi đọc lại dữ liệu và tạo hóa đơn: chỉ một lần thanh toán được commit.
+       
         public void KhoaPhieu(string ma)
         {
             if (MyConnection.ExecuteQuery("SELECT ma_phieu FROM phieu_dat_phong WHERE ma_phieu=@ma FOR UPDATE", MyConnection.P("@ma", ma)).Rows.Count == 0)
@@ -65,6 +65,17 @@ namespace QLKS.DAO
             var dt = MyConnection.ExecuteQuery("SELECT * FROM khach_hang WHERE ma_kh=@ma FOR UPDATE", MyConnection.P("@ma", ma));
             if (dt.Rows.Count == 0) throw new InvalidOperationException("Khách hàng không còn tồn tại.");
             return dt.Rows[0];
+        }
+
+       
+        public ArrayList KhuyenMaiDaDung(string maKH)
+        {
+            var kq = new ArrayList();
+            foreach (DataRow r in MyConnection.ExecuteQuery(
+                "SELECT DISTINCT ma_km FROM hoa_don WHERE ma_kh=@kh AND ma_km IS NOT NULL",
+                MyConnection.P("@kh", maKH)).Rows)
+                kq.Add(r["ma_km"].ToString());
+            return kq;
         }
 
         public void Insert(HoaDon h)

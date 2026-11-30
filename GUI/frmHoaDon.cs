@@ -109,7 +109,18 @@ namespace QLKS.GUI
         }
         private void ChonKM()
         {
-            var k = frmChon.Chon<KhuyenMai>("Chọn khuyến mãi (điều kiện được kiểm tra khi tính tiền)", bus.KhuyenMai(), new CotHienThi("Mã", "MaKM", 85), new CotHienThi("Khuyến mãi", "TenKM", 250), new CotHienThi("Loại giảm", "LoaiGiam", 120), new CotHienThi("Giá trị (% / đ)", "GiaTriGiam", 120, "#,##0.##"), new CotHienThi("Từ ngày", "NgayBatDau", 100), new CotHienThi("Đến ngày", "NgayKetThuc", 100));
+            if (string.IsNullOrWhiteSpace(nhap.MaPhieu))
+            {
+                MessageBox.Show(this, "Vui lòng chọn phiếu đặt phòng trước.", "Khuyến mãi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            var dsKM = bus.KhuyenMaiPhuHop(nhap.MaPhieu, ngay.Value);
+            if (dsKM.Count == 0)
+            {
+                MessageBox.Show(this, "Khách hàng chưa đủ điều kiện nhận khuyến mãi nào tại ngày thanh toán này.", "Khuyến mãi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            var k = frmChon.Chon<KhuyenMai>("Chọn khuyến mãi (chỉ hiện chương trình khách đủ điều kiện)", dsKM, new CotHienThi("Mã", "MaKM", 85), new CotHienThi("Khuyến mãi", "TenKM", 250), new CotHienThi("Loại giảm", "LoaiGiam", 120), new CotHienThi("Giá trị (% / đ)", "GiaTriGiam", 120, "#,##0.##"), new CotHienThi("Từ ngày", "NgayBatDau", 100), new CotHienThi("Đến ngày", "NgayKetThuc", 100));
             if (k == null) return; nhap.MaKM = k.MaKM; km.Text = k.TenKM; TinhTuDong();
         }
         private string PhongChon()
@@ -147,9 +158,16 @@ namespace QLKS.GUI
             nhap.NgayThanhToan = ngay.Value;
             if (!bus.XemTruoc(nhap, out var h, out string loi))
             {
+                if (nhap.MaKM != null && loi != null && loi.Contains("huyến mãi"))
+                {
+                    nhap.MaKM = null; km.Text = "Không áp dụng";
+                    MessageBox.Show(this, loi + "\nĐã chuyển về \"Không áp dụng\".", "Khuyến mãi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    TinhTuDong();
+                    return;
+                }
                 daXem = null;
                 thanhToan.Enabled = false;
-                tong.Text = "Chưa đủ dữ liệu để tính hóa đơn.";
+                tong.Text = "Chưa thể tính hóa đơn: " + loi;
                 return;
             }
             nhap = h; daXem = h; HienNhap(); tong.Text = Tong(h); thanhToan.Enabled = true;

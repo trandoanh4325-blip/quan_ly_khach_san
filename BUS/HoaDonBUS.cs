@@ -19,6 +19,27 @@ namespace QLKS.BUS
         public void DocChiTiet(HoaDon h) { dao.DocChiTiet(h); }
         public ArrayList PhuThu() { return dao.PhuThu(); }
         public ArrayList KhuyenMai() { return dao.KhuyenMai(); }
+        public ArrayList KhuyenMaiPhuHop(string maPhieu, DateTime ngay)
+        {
+            var kq = new ArrayList();
+            string maKH = null;
+            foreach (PhieuDatPhong p in new PhieuDatPhongDAO().GetAll())
+                if (p.MaPhieu == maPhieu) maKH = p.MaKH;
+            if (maKH == null) return kq;
+
+            DataRow kh = dao.KhachHang(maKH);
+            decimal tongThu = Convert.ToDecimal(kh["tong_thu"]);
+            int soLuot = Convert.ToInt32(kh["so_luot_toi"]);
+            ArrayList daDung = dao.KhuyenMaiDaDung(maKH);
+
+            foreach (KhuyenMai km in dao.KhuyenMai())
+            {
+                bool trongHan = ngay.Date >= km.NgayBatDau.Date && ngay.Date <= km.NgayKetThuc.Date;
+                bool duDieuKien = tongThu >= km.TongThuToiThieu && soLuot >= km.SoLuotToiToiThieu;
+                if (trongHan && duDieuKien && !daDung.Contains(km.MaKM)) kq.Add(km);
+            }
+            return kq;
+        }
         public ArrayList PhieuChuaThanhToan()
         {
             var kq = new ArrayList();
@@ -121,6 +142,8 @@ namespace QLKS.BUS
                 if (km == null) throw new InvalidOperationException("Khuyến mãi không còn tồn tại.");
             }
             DataRow kh = dao.KhachHang(h.MaKH);
+            if (km != null && dao.KhuyenMaiDaDung(h.MaKH).Contains(km.MaKM))
+                throw new InvalidOperationException("Khách hàng đã dùng khuyến mãi này ở hóa đơn trước.");
             h.TienGiam = TinhGiam(km, h.NgayThanhToan, Convert.ToDecimal(kh["tong_thu"]), Convert.ToInt32(kh["so_luot_toi"]), tong);
             h.TongTienHoaDon = tong - h.TienGiam;
             h.TienCanThanhToan = h.TongTienHoaDon - h.TienDaCoc;

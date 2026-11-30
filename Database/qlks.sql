@@ -334,7 +334,7 @@ INSERT INTO phu_thu VALUES
 
 INSERT INTO khuyen_mai VALUES
 ('KM001','Khách thân thiết giảm 5%','Phần trăm',5,'2026-10-01','2026-12-31',5000000,3),
-('KM002','Cuối năm giảm 10%','Phần trăm',10,'2026-12-01','2026-12-31',10000000,5),
+('KM002','Cuối năm giảm 10%','Phần trăm',10,'2026-12-01','2026-12-31',0,0),
 ('KM003','Giảm 200.000đ cho khách quen','Số tiền',200000,'2026-10-01','2026-12-31',2000000,2);
 
 INSERT INTO nha_cung_cap VALUES
