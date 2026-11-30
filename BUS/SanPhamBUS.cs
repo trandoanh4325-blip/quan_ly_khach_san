@@ -1,7 +1,8 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Data;
+using System.Globalization;
 using QLKS.Common;
 using QLKS.DAO;
 using QLKS.DTO;
@@ -54,7 +55,66 @@ namespace QLKS.BUS
         }
 
         public ArrayList TimKiem(string tuKhoa) => TimKiemBUS.TimNhanh(DanhSach, tuKhoa);
-        public ArrayList TimNangCao(List<TieuChi> dk) => TimKiemBUS.Loc(DanhSach, dk);
+        // Bộ lọc riêng của Sản phẩm: hỗ trợ khoảng giá, khoảng tồn và AND/OR/NOT.
+        public ArrayList TimNangCao(List<TieuChi> dk)
+        {
+            if (dk == null || dk.Count == 0) return new ArrayList(DanhSach);
+            var ketQua = new ArrayList();
+            foreach (SanPham sp in DanhSach)
+            {
+                bool daHoanTat = false;
+                bool nhomAnd = KhopDieuKien(sp, dk[0]);
+                for (int i = 1; i < dk.Count; i++)
+                {
+                    bool dung = KhopDieuKien(sp, dk[i]);
+                    if (string.Equals(dk[i].Logic, "OR", StringComparison.OrdinalIgnoreCase))
+                    {
+                        daHoanTat |= nhomAnd;
+                        nhomAnd = dung;
+                    }
+                    else nhomAnd &= dung;
+                }
+                if (daHoanTat || nhomAnd) ketQua.Add(sp);
+            }
+            return ketQua;
+        }
+
+        private static bool KhopDieuKien(SanPham sp, TieuChi dk)
+        {
+            bool dung;
+            if (dk.Op == "Trong khoảng")
+            {
+                string[] gioiHan = (dk.Value ?? "").Split('|');
+                decimal tu, den;
+                decimal giaTri;
+                if (gioiHan.Length != 2 ||
+                    !decimal.TryParse(gioiHan[0], NumberStyles.Number, CultureInfo.InvariantCulture, out tu) ||
+                    !decimal.TryParse(gioiHan[1], NumberStyles.Number, CultureInfo.InvariantCulture, out den) ||
+                    tu > den) dung = false;
+                else if (dk.Field == "GiaBan")
+                {
+                    giaTri = sp.GiaBan;
+                    dung = giaTri >= tu && giaTri <= den;
+                }
+                else if (dk.Field == "SoLuongTon")
+                {
+                    giaTri = sp.SoLuongTon;
+                    dung = giaTri >= tu && giaTri <= den;
+                }
+                else dung = false;
+            }
+            else
+            {
+                // Toán tử thông thường dùng lại bộ lọc BUS hiện tại.
+                var motSanPham = new ArrayList { sp };
+                var motDieuKien = new TieuChi {
+                    Field = dk.Field, Op = dk.Op, Value = dk.Value,
+                    Logic = "AND", Not = false
+                };
+                dung = TimKiemBUS.Loc(motSanPham, new List<TieuChi> { motDieuKien }).Count != 0;
+            }
+            return dk.Not ? !dung : dung;
+        }
 
         private string KiemTra(SanPham sp, bool them)
         {

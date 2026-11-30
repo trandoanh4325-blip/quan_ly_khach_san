@@ -1,4 +1,4 @@
-namespace QLKS.GUI
+﻿namespace QLKS.GUI
 {
     partial class frmLoaiSanPham
     {
@@ -10,9 +10,8 @@ namespace QLKS.GUI
         private System.Windows.Forms.Label lblTieuDe;
         private System.Windows.Forms.Label lblTim;
         private System.Windows.Forms.TextBox txtTim;
-        private System.Windows.Forms.Button btnThem, btnSua, btnXoa, btnLuu, btnHuy, btnTaiLai, btnNangCao;
+        private System.Windows.Forms.Button btnThem, btnSua, btnXoa, btnLuu, btnHuy, btnTaiLai;
         private System.Windows.Forms.ListView lvDuLieu;
-        private System.Windows.Forms.Panel pnlTimNangCao;
         protected override void Dispose(bool disposing)
         {
             if (disposing && components != null) components.Dispose();
@@ -30,9 +29,7 @@ namespace QLKS.GUI
             this.btnLuu = new System.Windows.Forms.Button();
             this.btnHuy = new System.Windows.Forms.Button();
             this.btnTaiLai = new System.Windows.Forms.Button();
-            this.btnNangCao = new System.Windows.Forms.Button();
             this.lvDuLieu = new System.Windows.Forms.ListView();
-            this.pnlTimNangCao = new System.Windows.Forms.Panel();
             this.lblMaLoaiSP = new System.Windows.Forms.Label();
             this.lblTenLoaiSP = new System.Windows.Forms.Label();
             this.txtMaLoaiSP = new System.Windows.Forms.TextBox();
@@ -98,16 +95,6 @@ namespace QLKS.GUI
             this.txtTim.Location = new System.Drawing.Point(124, 233);
             this.txtTim.Size = new System.Drawing.Size(356, 29);
             this.txtTim.Name = "txtTim";
-            this.btnNangCao.Location = new System.Drawing.Point(496, 231);
-            this.btnNangCao.Size = new System.Drawing.Size(145, 33);
-            this.btnNangCao.Name = "btnNangCao";
-            this.btnNangCao.Text = "Tìm nâng cao";
-            this.btnNangCao.UseVisualStyleBackColor = true;
-            this.pnlTimNangCao.Location = new System.Drawing.Point(24, 277);
-            this.pnlTimNangCao.Size = new System.Drawing.Size(960, 165);
-            this.pnlTimNangCao.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
-            this.pnlTimNangCao.Name = "pnlTimNangCao";
-            this.pnlTimNangCao.Visible = false;
             this.lvDuLieu.Location = new System.Drawing.Point(24, 282);
             this.lvDuLieu.Size = new System.Drawing.Size(960, 363);
             this.lvDuLieu.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
@@ -136,8 +123,6 @@ namespace QLKS.GUI
             this.Controls.Add(this.btnTaiLai);
             this.Controls.Add(this.lblTim);
             this.Controls.Add(this.txtTim);
-            this.Controls.Add(this.btnNangCao);
-            this.Controls.Add(this.pnlTimNangCao);
             this.Controls.Add(this.lvDuLieu);
             this.ResumeLayout(false);
             this.PerformLayout();

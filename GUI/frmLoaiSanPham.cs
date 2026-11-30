@@ -11,7 +11,6 @@ namespace QLKS.GUI
     public partial class frmLoaiSanPham : Form
     {
         private readonly LoaiSanPhamBUS bus = new LoaiSanPhamBUS();
-        private readonly ucTimKiemNangCao timNangCao = new ucTimKiemNangCao();
         private bool dangThem;
         private bool dangSua;
         private readonly CotHienThi[] cot = new CotHienThi[]
@@ -25,16 +24,13 @@ namespace QLKS.GUI
             InitializeComponent();
             TV4Style.Form(this);
             TV4Style.List(lvDuLieu);
-            foreach (var btn in new[] { btnThem, btnSua, btnXoa, btnLuu, btnHuy, btnTaiLai, btnNangCao }) TV4Style.Button(btn);
+            btnThem.Text = "Thêm loại sản phẩm";
+            btnSua.Text = "Sửa loại sản phẩm";
+            btnXoa.Text = "Xóa loại sản phẩm";
+            btnLuu.Text = "Lưu loại sản phẩm";
+            foreach (var btn in new[] { btnThem, btnSua, btnXoa, btnLuu, btnHuy, btnTaiLai }) TV4Style.Button(btn);
             Resize += (sender, args) => BoTriLai();
             BoTriLai();
-            timNangCao.Dock = DockStyle.Fill;
-            pnlTimNangCao.Controls.Add(timNangCao);
-            timNangCao.DatTruong(cot);
-            timNangCao.TimKiem += dk => LvHelper.Do(lvDuLieu, TimKiemBUS.Loc(bus.DanhSach, dk), cot);
-            timNangCao.XoaLoc += () => HienThi();
-            timNangCao.Dong += () => AnTimNangCao();
-            btnNangCao.Click += (s,e) => { if (pnlTimNangCao.Visible) AnTimNangCao(); else MoTimNangCao(); };
             btnThem.Click += (s,e) => Them();
             btnSua.Click += (s,e) => Sua();
             btnXoa.Click += (s,e) => Xoa();
@@ -67,32 +63,36 @@ namespace QLKS.GUI
             lblTenLoaiSP.SetBounds(left, 133, labelWidth - 5, 30);
             txtTenLoaiSP.SetBounds(inputLeft, 129, inputWidth, 29);
 
+            // Chieu rong nut duoc tinh theo chu thuc te de khong bi cat ten.
+            // Khi cua so hep, tu dong xuong hang; khong de nut che nhau.
             var buttons = new[] { btnThem, btnSua, btnXoa, btnLuu, btnHuy, btnTaiLai };
-            for (int i = 0; i < buttons.Length; i++)
-                buttons[i].SetBounds(left + i * 112, 183, 100, 34);
+            int xNut = left;
+            int yNut = 183;
+            int gioiHanPhai = Math.Max(left + 250, ClientSize.Width - 24);
+            foreach (var btn in buttons)
+            {
+                btn.AutoSize = false;
+                int rongChu = TextRenderer.MeasureText(btn.Text, btn.Font).Width;
+                int rongNut = Math.Max(btn == btnHuy || btn == btnTaiLai ? 105 : 165, rongChu + 38);
+                rongNut = Math.Min(rongNut, gioiHanPhai - left);
+                if (xNut > left && xNut + rongNut > gioiHanPhai)
+                {
+                    xNut = left;
+                    yNut += 45;
+                }
+                btn.SetBounds(xNut, yNut, rongNut, 36);
+                xNut += rongNut + 10;
+            }
 
-            lblTim.SetBounds(left, 236, 90, 29);
-            txtTim.SetBounds(left + 100, 233, Math.Min(360, Math.Max(170, w - 310)), 29);
-            btnNangCao.SetBounds(txtTim.Right + 12, 231, 145, 34);
-
-            pnlTimNangCao.SetBounds(left, 277, Math.Max(300, w - 48), 165);
+            int yTim = yNut + 53;
+            lblTim.SetBounds(left, yTim + 3, 90, 29);
+            txtTim.SetBounds(left + 100, yTim, Math.Min(650, Math.Max(170, w - 165)), 29);
             lvDuLieu.Left = left;
-            lvDuLieu.Width = Math.Max(300, w - 48);
-            lvDuLieu.Top = pnlTimNangCao.Visible ? 452 : 282;
+            lvDuLieu.Width = Math.Max(300, ClientSize.Width - 48);
+            lvDuLieu.Top = yTim + 49;
             lvDuLieu.Height = Math.Max(90, ClientSize.Height - lvDuLieu.Top - 16);
         }
 
-        private void MoTimNangCao()
-        {
-            pnlTimNangCao.Visible = true;
-            pnlTimNangCao.BringToFront();
-            BoTriLai();
-        }
-        private void AnTimNangCao()
-        {
-            pnlTimNangCao.Visible = false;
-            BoTriLai();
-        }
         private void HienThi() => LvHelper.Do(lvDuLieu, bus.TimKiem(txtTim.Text), cot);
         private LoaiSanPham DangChon() => lvDuLieu.SelectedItems.Count > 0 ? lvDuLieu.SelectedItems[0].Tag as LoaiSanPham : null;
 
@@ -108,13 +108,14 @@ namespace QLKS.GUI
         private void ChinhSua(bool mo)
         {
             dangSua = mo;
+            lblTieuDe.Text = mo ? (dangThem ? "THÊM LOẠI SẢN PHẨM MỚI" : "CHỈNH SỬA LOẠI SẢN PHẨM") : "QUẢN LÝ LOẠI SẢN PHẨM";
             // Chỉ bật ô dữ liệu nghiệp vụ, không mở khóa nhầm ô tìm kiếm.
             foreach (var t in CAC_TRUONG_NHAP) t.ReadOnly = !mo;
             txtMaLoaiSP.ReadOnly = true; // mã sinh tự động
             btnLuu.Enabled = btnHuy.Enabled = mo;
             btnThem.Enabled = btnSua.Enabled = btnXoa.Enabled = btnTaiLai.Enabled = !mo;
             lvDuLieu.Enabled = !mo;
-            txtTim.Enabled = btnNangCao.Enabled = !mo;
+            txtTim.Enabled = !mo;
         }
         private void Tai()
         {
@@ -136,7 +137,7 @@ namespace QLKS.GUI
         }
         private void Sua()
         {
-            if (DangChon() == null) { ThongBao("Chọn dòng cần sửa."); return; }
+            if (DangChon() == null) { ThongBao("Hãy chọn loại sản phẩm cần sửa."); return; }
             dangThem = false;
             ChinhSua(true);
         }
@@ -147,13 +148,13 @@ namespace QLKS.GUI
             if (!bus.Luu(o, dangThem, out loi)) { ThongBao(loi); return; }
             ChinhSua(false);
             HienThi();
-            MessageBox.Show("Đã lưu thành công.");
+            MessageBox.Show(dangThem ? "Đã thêm loại sản phẩm mới thành công." : "Đã cập nhật loại sản phẩm thành công.");
         }
         private void Xoa()
         {
             LoaiSanPham o = DangChon();
-            if (o == null) { ThongBao("Chọn dòng cần xóa."); return; }
-            if (MessageBox.Show("Xóa dữ liệu đã chọn?", "Xác nhận", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+            if (o == null) { ThongBao("Hãy chọn loại sản phẩm cần xóa."); return; }
+            if (MessageBox.Show("Xóa loại sản phẩm đã chọn?", "Xác nhận", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
             string loi;
             if (!bus.Xoa(o.MaLoaiSP, out loi)) { ThongBao(loi); return; }
             HienThi();
@@ -165,6 +166,6 @@ namespace QLKS.GUI
             ChinhSua(false);
             Chon();
         }
-        private static void ThongBao(string message) => MessageBox.Show(message, "Quản lý danh mục", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        private static void ThongBao(string message) => MessageBox.Show(message, "Quản lý loại sản phẩm", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 }

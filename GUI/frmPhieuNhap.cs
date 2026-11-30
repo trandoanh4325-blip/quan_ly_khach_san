@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Drawing;
 using System.Linq;
@@ -35,10 +35,9 @@ namespace QLKS.GUI
         private const int SoPhieuMotTrang = 6;
         private DataTable nguonDanhSach;
         private int trangDanhSach = 0;
-        private bool danhSachThuGon = false;
-        private Button nutThuGon, nutTruoc, nutSau;
+        private Button nutTruoc, nutSau, nutDiDenTrang;
+        private NumericUpDown soTrangCanDen;
         private Label thongTinTrang;
-        private ListView bangDanhSach;
         private FlowLayoutPanel thanhPhanTrang;
 
         // Giao diện theo luồng Phiếu đặt phòng: danh sách phiếu -> thông tin phiếu
@@ -229,8 +228,8 @@ namespace QLKS.GUI
             // Hien het cac dong, ke ca khi co nhieu phieu. Cuon CHI o Panel ngoai.
             // 28px tieu de nhom + 26px tieu de cot + ~22px / dong + khoang dem.
             // Danh sách phiếu phân trang cố định, không tăng theo 1.320 phiếu.
-            // Khi thu gọn, chỉ còn tiêu đề để nhường chỗ cho các phần bên dưới.
-            int caoDanhSach = danhSachThuGon ? 39 : 245;
+            // Danh sách luôn hiển thị 6 dòng/trang, không cần thu gọn.
+            int caoDanhSach = 245;
             if (chieuCaoHang[1] != caoDanhSach)
             {
                 chieuCaoHang[1] = caoDanhSach;
@@ -361,12 +360,32 @@ namespace QLKS.GUI
             var nhan = new Label { Text = "DANH SÁCH PHIẾU NHẬP", Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(9, 0, 0, 0),
                 ForeColor = TV4Style.Navy, Font = new Font("Segoe UI", 9.5F, FontStyle.Bold) };
-            nutThuGon = TaoNut("Thu gọn ▲", 106);
-            nutThuGon.Dock = DockStyle.Right;
-            nutThuGon.Height = 27;
-            nutThuGon.Margin = new Padding(0);
+            // Chuyển trực tiếp đến trang bất kỳ mà không phải nhấn Sau nhiều lần.
+            var khungChuyenTrang = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Right, Width = 228, Height = 30,
+                WrapContents = false, AutoScroll = false,
+                FlowDirection = FlowDirection.LeftToRight,
+                Padding = new Padding(0, 2, 2, 0)
+            };
+            var nhanTrang = new Label
+            {
+                Text = "Trang", AutoSize = true, Height = 26,
+                TextAlign = ContentAlignment.MiddleLeft, Margin = new Padding(1, 5, 5, 0)
+            };
+            soTrangCanDen = new NumericUpDown
+            {
+                Minimum = 1, Maximum = 1, Value = 1,
+                Width = 65, Height = 26,
+                TextAlign = HorizontalAlignment.Center,
+                Margin = new Padding(0, 1, 5, 0)
+            };
+            nutDiDenTrang = TaoNut("Đi đến", 78);
+            nutDiDenTrang.Height = 26;
+            nutDiDenTrang.Margin = new Padding(0);
+            khungChuyenTrang.Controls.AddRange(new Control[] { nhanTrang, soTrangCanDen, nutDiDenTrang });
             title.Controls.Add(nhan);
-            title.Controls.Add(nutThuGon);
+            title.Controls.Add(khungChuyenTrang);
             layout.Controls.Add(title, 0, 0);
 
             TV4Style.List(danhSach);
@@ -375,7 +394,6 @@ namespace QLKS.GUI
             danhSach.Dock = DockStyle.Fill;
             danhSach.Margin = Padding.Empty;
             layout.Controls.Add(danhSach, 0, 1);
-            bangDanhSach = danhSach;
 
             thanhPhanTrang = new FlowLayoutPanel { Dock = DockStyle.Fill,
                 FlowDirection = FlowDirection.LeftToRight, WrapContents = false,
@@ -388,13 +406,15 @@ namespace QLKS.GUI
             layout.Controls.Add(thanhPhanTrang, 0, 2);
             panel.Controls.Add(layout);
 
-            nutThuGon.Click += (s, e) =>
+            nutDiDenTrang.Click += (s, e) => ChuyenDenTrang();
+            soTrangCanDen.KeyDown += (s, e) =>
             {
-                danhSachThuGon = !danhSachThuGon;
-                nutThuGon.Text = danhSachThuGon ? "Mở rộng ▼" : "Thu gọn ▲";
-                bangDanhSach.Visible = !danhSachThuGon;
-                thanhPhanTrang.Visible = !danhSachThuGon;
-                CapNhatChieuCaoBang();
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                    ChuyenDenTrang();
+                }
             };
             nutTruoc.Click += (s, e) => { if (trangDanhSach > 0) { trangDanhSach--; HienThiTrangDanhSach(); } };
             nutSau.Click += (s, e) =>
@@ -404,6 +424,13 @@ namespace QLKS.GUI
                 { trangDanhSach++; HienThiTrangDanhSach(); }
             };
             return panel;
+        }
+
+        private void ChuyenDenTrang()
+        {
+            // NumericUpDown đã tự chặn trang < 1 và > số trang hiện có.
+            trangDanhSach = Decimal.ToInt32(soTrangCanDen.Value) - 1;
+            HienThiTrangDanhSach();
         }
 
         private void TaiDanhSach()
@@ -423,6 +450,8 @@ namespace QLKS.GUI
                 int tong = nguonDanhSach == null ? 0 : nguonDanhSach.Rows.Count;
                 int soTrang = Math.Max(1, (tong + SoPhieuMotTrang - 1) / SoPhieuMotTrang);
                 trangDanhSach = Math.Max(0, Math.Min(trangDanhSach, soTrang - 1));
+                soTrangCanDen.Maximum = soTrang;
+                soTrangCanDen.Value = trangDanhSach + 1;
                 int batDau = trangDanhSach * SoPhieuMotTrang;
                 for (int i = batDau; i < Math.Min(tong, batDau + SoPhieuMotTrang); i++)
                 {
