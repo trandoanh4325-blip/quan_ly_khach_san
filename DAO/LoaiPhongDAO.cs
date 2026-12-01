@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Data;
+using QLKS.DAO;
 using QLKS.DTO;
 
 namespace QLKS.DAO
@@ -32,8 +33,8 @@ namespace QLKS.DAO
         {
             // so_luong_dang_co và tong_so_phong luôn bắt đầu từ 0, chỉ đổi khi thêm/xóa/đổi trạng thái phòng
             return MyConnection.ExecuteNonQuery(
-                "INSERT INTO loai_phong (ma_loai, ten_loai, don_gia_ngay, don_gia_gio, so_luong_dang_co, tong_so_phong) " +
-                "VALUES (@ma, @ten, @ngay, @gio, 0, 0)",
+                "INSERT INTO loai_phong(ma_loai, ten_loai, don_gia_ngay, don_gia_gio, so_luong_dang_co, tong_so_phong)" +
+                " VALUES(@ma, @ten, @ngay, @gio, 0, 0)",
                 MyConnection.P("@ma", lp.MaLoai), MyConnection.P("@ten", lp.TenLoai),
                 MyConnection.P("@ngay", lp.DonGiaNgay), MyConnection.P("@gio", lp.DonGiaGio)) > 0;
         }
@@ -59,3 +60,4 @@ namespace QLKS.DAO
         }
     }
 }
+

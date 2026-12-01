@@ -72,8 +72,14 @@ namespace QLKS.BUS
             lp.TenLoai = lp.TenLoai == null ? "" : lp.TenLoai.Trim();
             loi = Kiem(lp, true);
             if (loi != null) return false;
-            try { dao.Insert(lp); TaiDuLieu(); return true; }
-            catch (Exception ex) { loi = MyConnection.ThongBaoLoi(ex); return false; }
+            try { 
+                dao.Insert(lp); 
+                TaiDuLieu(); 
+                return true; }
+            catch (Exception ex) { 
+                loi = MyConnection.ThongBaoLoi(ex); 
+                return false; 
+            }
         }
 
         public bool Sua(LoaiPhong lp, out string loi)
@@ -81,8 +87,14 @@ namespace QLKS.BUS
             lp.TenLoai = lp.TenLoai == null ? "" : lp.TenLoai.Trim();
             loi = Kiem(lp, false);
             if (loi != null) return false;
-            try { dao.Update(lp); TaiDuLieu(); return true; }
-            catch (Exception ex) { loi = MyConnection.ThongBaoLoi(ex); return false; }
+            try { 
+                dao.Update(lp); 
+                TaiDuLieu(); 
+                return true; }
+            catch (Exception ex) { 
+                loi = MyConnection.ThongBaoLoi(ex); 
+                return false; 
+            }
         }
 
         public bool Xoa(string ma, out string loi)
@@ -94,8 +106,14 @@ namespace QLKS.BUS
                 loi = "Loại phòng này đang có " + lp.TongSoPhong + " phòng, hãy xóa hoặc chuyển các phòng đó trước.";
                 return false;
             }
-            try { dao.Delete(ma); TaiDuLieu(); return true; }
-            catch (Exception ex) { loi = MyConnection.ThongBaoLoi(ex); return false; }
+            try { 
+                dao.Delete(ma); 
+                TaiDuLieu(); 
+                return true; }
+            catch (Exception ex) { 
+                loi = MyConnection.ThongBaoLoi(ex); 
+                return false; 
+            }
         }
     }
 }

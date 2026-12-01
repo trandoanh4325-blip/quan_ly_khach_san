@@ -52,7 +52,7 @@ namespace QLKS.DAO
 
         public bool Update(ChiTietDatPhong ct)
         {
-            // KHÔNG cập nhật trang_thai / ngay_gio_checkout: do thanh toán (TV3) đổi
+            // KHÔNG cập nhật trang_thai / ngay_gio_checkout: do thanh toán đổi
             return MyConnection.ExecuteNonQuery(
                 "UPDATE chi_tiet_dat_phong SET so_khach=@sk, gia_phong=@gia, so_ngay_o=@ngay, so_gio_o=@gio, thanh_tien=@tt " +
                 "WHERE ma_phieu=@pd AND ma_phong=@ph",
