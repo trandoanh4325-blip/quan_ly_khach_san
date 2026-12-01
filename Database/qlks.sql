@@ -7501,3 +7501,41 @@ INSERT INTO chi_tiet_phu_thu (ma_hoa_don, ma_phong, ma_phu_thu, so_luong, don_gi
 ('HD151118','P202','PT011',3,50000,150000,'Khách làm vỡ ly');
 
 COMMIT;
+-- =====================================================================
+-- BO SUNG CHI TIET PHONG + KHACH O CHO CAC HOA DON CU (du lieu test 2016-2026)
+-- Cach chay: phpMyAdmin -> chon database qlks -> tab Import -> chon file nay -> Go
+-- (hoac tab SQL, dan noi dung vao). KHONG co DROP/DELETE nen khong mat du lieu.
+-- An toan khi chay nhieu lan: chi them cho phieu CHUA co chi tiet phong.
+-- =====================================================================
+START TRANSACTION;
+
+-- 1) Chi tiet dat phong (hien o tab "Phong" cua Hoa don va o Phieu dat phong)
+--    Phong lay theo phong ghi trong chi_tiet_phu_thu cua hoa don (mac dinh P501).
+--    thanh_tien = tong_tien_phong cua hoa don => tong khop 100%, thong ke khong doi.
+INSERT INTO chi_tiet_dat_phong
+    (ma_phieu, ma_phong, so_khach, gia_phong, ngay_gio_checkout, trang_thai, so_ngay_o, so_gio_o, thanh_tien)
+SELECT h.ma_phieu,
+       COALESCE((SELECT MIN(pt.ma_phong) FROM chi_tiet_phu_thu pt WHERE pt.ma_hoa_don = h.ma_hoa_don), 'P501'),
+       1,
+       CASE WHEN p.o_theo_gio = 1 THEN ROUND(h.tong_tien_phong / GREATEST(p.so_gio_nghi, 1))
+            ELSE ROUND(h.tong_tien_phong / GREATEST(p.so_ngay_o_du_kien, 1)) END,
+       h.ngay_thanh_toan,
+       'Đã checkout',
+       CASE WHEN p.o_theo_gio = 1 THEN 0 ELSE GREATEST(p.so_ngay_o_du_kien, 1) END,
+       CASE WHEN p.o_theo_gio = 1 THEN GREATEST(p.so_gio_nghi, 1) ELSE 0 END,
+       h.tong_tien_phong
+FROM hoa_don h
+JOIN phieu_dat_phong p ON p.ma_phieu = h.ma_phieu
+WHERE NOT EXISTS (SELECT 1 FROM chi_tiet_dat_phong c WHERE c.ma_phieu = h.ma_phieu);
+
+-- 2) Chi tiet khach o: 1 khach = chinh khach dung ten phieu (khop so_khach = 1)
+--    Ma khach o tu sinh theo mau cu: KO + so phieu + 0001 (vd DP160101 -> KO1601010001)
+INSERT INTO chi_tiet_khach_o (ma_khach_o, ma_phieu, ma_phong, ho_ten, cccd)
+SELECT CONCAT('KO', SUBSTRING(c.ma_phieu, 3), '0001'), c.ma_phieu, c.ma_phong, k.ho_ten, k.cccd
+FROM chi_tiet_dat_phong c
+JOIN phieu_dat_phong p ON p.ma_phieu = c.ma_phieu
+JOIN khach_hang k ON k.ma_kh = p.ma_kh
+WHERE NOT EXISTS (SELECT 1 FROM chi_tiet_khach_o o WHERE o.ma_phieu = c.ma_phieu AND o.ma_phong = c.ma_phong);
+
+COMMIT;
+
