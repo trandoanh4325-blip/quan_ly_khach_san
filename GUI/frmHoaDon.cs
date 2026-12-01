@@ -15,6 +15,16 @@ namespace QLKS.GUI
         private readonly TabControl tabs = new TabControl { Dock = DockStyle.Fill };
         private readonly ListView lichSu = DanhSach();
         private readonly ListView phong = DanhSach(), dichVu = DanhSach(), phuThu = DanhSach();
+
+        private readonly ListView lsPhong = DanhSach(), lsDichVu = DanhSach(), lsPhuThu = DanhSach();
+        private readonly Label thongTinHD = new Label
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            Padding = new Padding(4, 6, 4, 6),
+            Font = new Font("Segoe UI", 10, FontStyle.Bold),
+            Text = "Chọn một hóa đơn ở bảng trên để xem chi tiết."
+        };
         private readonly TextBox phieu = new TextBox { ReadOnly = true, Width = 220 };
         private readonly TextBox nv = new TextBox { ReadOnly = true, Width = 200 };
         private readonly TextBox km = new TextBox { ReadOnly = true, Width = 200, Text = "Không áp dụng" };
@@ -58,9 +68,13 @@ namespace QLKS.GUI
             xoaPhuThu.Click += (s, e) => { if (phuThu.SelectedItems.Count > 0) { nhap.PhuThu.Remove((ChiTietPhuThu)phuThu.SelectedItems[0].Tag); HienKhoanThu(); TinhTuDong(); } };
             actions.Controls.Add(xoaDichVu); actions.Controls.Add(xoaPhuThu); actions.Controls.Add(thanhToan); root.Controls.Add(actions, 0, 3); root.Controls.Add(tong, 0, 4);
             thanhToan.Click += (s, e) => AnToan(ThanhToan); ngay.ValueChanged += (s, e) => TinhTuDong(); thanhToan.Enabled = false;
-            var history = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
+            var history = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5 };
             history.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            history.RowStyles.Add(new RowStyle(SizeType.AutoSize)); history.RowStyles.Add(new RowStyle(SizeType.AutoSize)); history.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            history.RowStyles.Add(new RowStyle(SizeType.AutoSize));        // thanh tìm kiếm
+            history.RowStyles.Add(new RowStyle(SizeType.AutoSize));        // tìm nâng cao
+            history.RowStyles.Add(new RowStyle(SizeType.Percent, 50));     // phần trên: danh sách hóa đơn
+            history.RowStyles.Add(new RowStyle(SizeType.AutoSize));        // dòng tóm tắt hóa đơn
+            history.RowStyles.Add(new RowStyle(SizeType.Percent, 50));     // phần dưới: chi tiết
             var filter = Hang(); var tim = new TextBox { Width = 260, PlaceholderText = "Tìm hóa đơn..." }; filter.Controls.Add(tim);
             Nut(filter, "Xuất Excel", XuatExcelHoaDon);
             var nangCao = new ucTimKiemNangCao { Dock = DockStyle.Fill, Visible = false }; nangCao.DatTruong(cotHD);
@@ -68,13 +82,18 @@ namespace QLKS.GUI
             nangCao.Dong += () => nangCao.Visible = false;
             nangCao.TimKiem += dk => LvHelper.Do(lichSu, bus.TimNangCao(dk), cotHD);
             nangCao.XoaLoc += () => LvHelper.Do(lichSu, bus.DanhSach, cotHD);
-            history.Controls.Add(filter, 0, 0); history.Controls.Add(nangCao, 0, 1); history.Controls.Add(lichSu, 0, 2); xem.Controls.Add(history);
+            var chiTietLS = new TabControl { Dock = DockStyle.Fill };
+            foreach (var pair in new[] { ("Phòng", lsPhong), ("Dịch vụ", lsDichVu), ("Phụ thu", lsPhuThu) })
+            { var page = new TabPage(pair.Item1); page.Controls.Add(pair.Item2); chiTietLS.TabPages.Add(page); }
+            history.Controls.Add(filter, 0, 0); history.Controls.Add(nangCao, 0, 1); history.Controls.Add(lichSu, 0, 2);
+            history.Controls.Add(thongTinHD, 0, 3); history.Controls.Add(chiTietLS, 0, 4); xem.Controls.Add(history);
             tim.TextChanged += (s, e) => AnToan(() => LvHelper.Do(lichSu, bus.TimNhanh(tim.Text), cotHD));
-            lichSu.DoubleClick += (s, e) => AnToan(XemChiTiet);
+            lichSu.SelectedIndexChanged += (s, e) => AnToan(HienChiTietLichSu);
             chiTiet.SelectedIndexChanged += (s, e) => CapNhatNutXoa(chiTiet.SelectedIndex);
             dichVu.SelectedIndexChanged += (s, e) => CapNhatNutXoa(chiTiet.SelectedIndex);
             phuThu.SelectedIndexChanged += (s, e) => CapNhatNutXoa(chiTiet.SelectedIndex);
             LvHelper.TaoCot(phong, cotPhong); LvHelper.TaoCot(dichVu, cotDV); LvHelper.TaoCot(phuThu, cotPT); LvHelper.TaoCot(lichSu, cotHD);
+            LvHelper.TaoCot(lsPhong, cotPhong); LvHelper.TaoCot(lsDichVu, cotDV); LvHelper.TaoCot(lsPhuThu, cotPT);
             Load += (s, e) => AnToan(TaiLichSu);
             FormClosing += (s, e) => { if (CoNhap() && !XacNhanBo()) e.Cancel = true; };
         }
@@ -187,21 +206,21 @@ namespace QLKS.GUI
             Bao("Thanh toán thành công. Mã hóa đơn: " + h.MaHoaDon); TaiLichSu(); tabs.SelectedIndex = 1;
         }
         private void TaiLichSu() { bus.TaiDuLieu(); LvHelper.Do(lichSu, bus.DanhSach, cotHD); }
-        private void XemChiTiet()
+        private void HienChiTietLichSu()
         {
-            if (lichSu.SelectedItems.Count == 0) { Bao("Chọn hóa đơn cần xem."); return; }
-            var h = (HoaDon)lichSu.SelectedItems[0].Tag; bus.DocChiTiet(h);
-            using (var f = new Form { Text = "Hóa đơn " + h.MaHoaDon, Size = new Size(950, 620), StartPosition = FormStartPosition.CenterParent, Font = Font })
+            if (lichSu.SelectedItems.Count == 0)
             {
-                var root = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2, ColumnCount = 1 };
-                root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-                root.Controls.Add(new Label { AutoSize = true, Text = $"{h.MaHoaDon} | Phiếu {h.MaPhieu} | {h.TenKH} | NV: {h.MaNV} | {h.NgayThanhToan:dd/MM/yyyy HH:mm:ss}\nKM: {h.MaKM ?? "Không áp dụng"}\n" + Tong(h), Padding = new Padding(8) }, 0, 0);
-                var detail = new TabControl { Dock = DockStyle.Fill };
-                var sources = new[] { new ArrayList(h.Phong), new ArrayList(h.DichVu), new ArrayList(h.PhuThu) };
-                var columns = new[] { cotPhong, cotDV, cotPT }; var titles = new[] { "Phòng", "Dịch vụ", "Phụ thu" };
-                for (int i = 0; i < 3; i++) { var page = new TabPage(titles[i]); var lv = DanhSach(); LvHelper.TaoCot(lv, columns[i]); LvHelper.Do(lv, sources[i], columns[i]); page.Controls.Add(lv); detail.TabPages.Add(page); }
-                root.Controls.Add(detail, 0, 1); f.Controls.Add(root); f.ShowDialog(this);
+                thongTinHD.Text = "Chọn một hóa đơn ở bảng trên để xem chi tiết.";
+                LvHelper.Do(lsPhong, new ArrayList(), cotPhong);
+                LvHelper.Do(lsDichVu, new ArrayList(), cotDV);
+                LvHelper.Do(lsPhuThu, new ArrayList(), cotPT);
+                return;
             }
+            var h = (HoaDon)lichSu.SelectedItems[0].Tag; bus.DocChiTiet(h);
+            thongTinHD.Text = $"{h.MaHoaDon} | Phiếu {h.MaPhieu} | {h.TenKH} | NV: {h.MaNV} | {h.NgayThanhToan:dd/MM/yyyy HH:mm:ss} | KM: {h.MaKM ?? "Không áp dụng"}\n" + Tong(h);
+            LvHelper.Do(lsPhong, new ArrayList(h.Phong), cotPhong);
+            LvHelper.Do(lsDichVu, new ArrayList(h.DichVu), cotDV);
+            LvHelper.Do(lsPhuThu, new ArrayList(h.PhuThu), cotPT);
         }
         private void XuatExcelHoaDon()
         {
@@ -234,6 +253,13 @@ namespace QLKS.GUI
 
         private void InitializeComponent()
         {
+            SuspendLayout();
+            // 
+            // frmHoaDon
+            // 
+            ClientSize = new Size(302, 279);
+            Name = "frmHoaDon";
+            ResumeLayout(false);
 
         }
 

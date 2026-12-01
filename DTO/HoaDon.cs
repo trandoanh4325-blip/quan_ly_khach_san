@@ -18,11 +18,24 @@ namespace QLKS.DTO
         public decimal TongTienDichVu { get; set; }
         public decimal TongTienPhuThu { get; set; }
         public decimal TongTienHoaDon { get; set; }
+        public decimal TienThu { get { return TienCanThanhToan > 0 ? TienCanThanhToan : 0; } }
+        public decimal TienHoan { get { return TienCanThanhToan < 0 ? -TienCanThanhToan : 0; } }
         // Âm nghĩa là khách được hoàn lại tiền cọc.
         public decimal TienCanThanhToan { get; set; }
+        public string TrangThaiThanhToan
+        {
+            get
+            {
+                if (TienCanThanhToan > 0) return "Đã thu tiền";
+                if (TienCanThanhToan < 0) return "Đã hoàn cọc";
+                return "Đã tất toán (đủ cọc)";
+            }
+        }
         public List<ChiTietDatPhong> Phong { get; set; } = new List<ChiTietDatPhong>();
         public List<ChiTietSuDungDichVu> DichVu { get; set; } = new List<ChiTietSuDungDichVu>();
         public List<ChiTietPhuThu> PhuThu { get; set; } = new List<ChiTietPhuThu>();
+
+
     }
 
     public class ChiTietSuDungDichVu
