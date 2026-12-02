@@ -273,7 +273,7 @@ namespace QLKS.GUI
             btnThemPhong = Nut(pnlChiTiet, "Thêm phòng vào phiếu", 730, 102, 190, 32);
             btnSuaPhong = Nut(pnlChiTiet, "Lưu sửa phòng / khách", 730, 140, 190, 32);
             btnXoaPhong = Nut(pnlChiTiet, "Xóa phòng khỏi phiếu", 730, 178, 190, 32);
-            btnPhongMoi = Nut(pnlChiTiet, "Nhập phòng mới", 730, 216, 190, 32);
+            btnPhongMoi = Nut(pnlChiTiet, "Đặt thêm phòng", 730, 216, 190, 32);
 
             // ---- sự kiện ----
             txtTim.TextChanged += (s, e) => HienThi(bus.TimNhanh(txtTim.Text));

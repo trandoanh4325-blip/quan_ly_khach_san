@@ -23,7 +23,7 @@ namespace QLKS.GUI
             new CotHienThi("Tên phòng", "TenPhong", 180),
             new CotHienThi("Loại phòng", "TenLoai", 160),
             new CotHienThi("Số người tối đa", "SoNguoiToiDa", 130),
-            new CotHienThi("Trạng thái", "TrangThai", 120)
+            new CotHienThi("Số người (đang ở/tối đa)", "NguoiO", 170)
         };
 
         // cột của bảng chọn khi bấm nút "..."

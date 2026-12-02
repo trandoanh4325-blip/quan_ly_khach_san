@@ -10,8 +10,10 @@ namespace QLKS.DAO
         public ArrayList GetAll()
         {
             DataTable dt = MyConnection.ExecuteQuery(
-                "SELECT p.ma_phong, p.ten_phong, p.ma_loai, l.ten_loai, p.trang_thai, p.so_nguoi_toi_da " +
-                "FROM phong p JOIN loai_phong l ON p.ma_loai = l.ma_loai ORDER BY p.ma_phong");
+        "SELECT p.ma_phong, p.ten_phong, p.ma_loai, l.ten_loai, p.trang_thai, p.so_nguoi_toi_da, " +
+        "(SELECT COALESCE(SUM(c.so_khach), 0) FROM chi_tiet_dat_phong c " +
+        " WHERE c.ma_phong = p.ma_phong AND c.trang_thai = 'Đang ở') AS so_nguoi_dang_o " +
+        "FROM phong p JOIN loai_phong l ON p.ma_loai = l.ma_loai ORDER BY p.ma_phong");
             var ds = new ArrayList();
             foreach (DataRow r in dt.Rows)
             {
@@ -22,13 +24,14 @@ namespace QLKS.DAO
                     MaLoai = r["ma_loai"].ToString(),
                     TenLoai = r["ten_loai"].ToString(),
                     TrangThai = r["trang_thai"].ToString(),
-                    SoNguoiToiDa = Convert.ToInt32(r["so_nguoi_toi_da"])
+                    SoNguoiToiDa = Convert.ToInt32(r["so_nguoi_toi_da"]),
+                    SoNguoiDangO = Convert.ToInt32(r["so_nguoi_dang_o"])
                 });
             }
             return ds;
         }
 
-        
+
 
         public bool Update(Phong p)
         {
